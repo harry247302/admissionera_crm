@@ -120,7 +120,7 @@ export default function CourseFees() {
             { label: 'Course Fees' },
           ]} />
           <h1 className="text-2xl font-bold text-slate-900">Course Fee Management</h1>
-          <p className="text-sm text-slate-500">Define semester-wise or year-wise fees. Totals are calculated automatically.</p>
+          <p className="text-sm text-slate-500">Define semester-wise, year-wise, or one-time fees. Each period is saved to the course fee API.</p>
         </div>
         <button className="btn-primary" onClick={() => { setFormCourses([]); setShowForm(true); }}>
           <Plus className="h-4 w-4" /> Add Fee Structure
@@ -175,7 +175,7 @@ export default function CourseFees() {
       ) : feeStructures.length === 0 ? (
         <EmptyState
           title="No fee structures found"
-          description="Select a university and course, then add semester-wise or year-wise fees"
+          description="Select a university, course, specialization and session, then add semester, yearly, or one-time fees"
           action={<button className="btn-primary" onClick={() => setShowForm(true)}>Add Fee Structure</button>}
         />
       ) : (
@@ -184,6 +184,7 @@ export default function CourseFees() {
             structures={feeStructures}
             onView={openView}
             onEdit={openEdit}
+            onAddFees={openEdit}
             onDelete={setDeleteTarget}
           />
           <Pagination

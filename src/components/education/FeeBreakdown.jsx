@@ -40,35 +40,23 @@ export default function FeeBreakdown({ structure, compact = false }) {
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-3 py-3">{structure.feeType === 'YEAR' ? 'Year' : 'Semester'}</th>
-              <th className="px-3 py-3">Tuition</th>
-              <th className="px-3 py-3">Admission</th>
-              <th className="px-3 py-3">Examination</th>
-              <th className="px-3 py-3">Registration</th>
-              <th className="px-3 py-3">Other</th>
-              <th className="px-3 py-3">Nature</th>
-              <th className="px-3 py-3">Refund</th>
-              <th className="px-3 py-3">Total</th>
+              <th className="px-3 py-3">
+                {structure.feeType === 'YEAR' ? 'Year' : structure.feeType === 'ONE_TIME' ? 'Payment' : 'Semester'}
+              </th>
+              <th className="px-3 py-3">Amount</th>
             </tr>
           </thead>
           <tbody>
             {items.map((item) => (
               <tr key={item.id || item.periodNumber} className="border-t border-slate-100">
                 <td className="px-3 py-3 font-medium">{periodLabel(item)}</td>
-                <td className="px-3 py-3">{formatCurrency(item.tuitionFee)}</td>
-                <td className="px-3 py-3">{formatCurrency(item.admissionFee)}</td>
-                <td className="px-3 py-3">{formatCurrency(item.examFee)}</td>
-                <td className="px-3 py-3">{formatCurrency(item.registrationFee)}</td>
-                <td className="px-3 py-3">{formatCurrency(item.otherFee)}</td>
-                <td className="px-3 py-3"><StatusBadge status={item.feeNature || 'RECURRING'} /></td>
-                <td className="px-3 py-3 text-slate-600">{item.isRefundable ? 'Refundable' : 'Non-refundable'}</td>
-                <td className="px-3 py-3 font-semibold">{formatCurrency(item.totalFee)}</td>
+                <td className="px-3 py-3 font-semibold">{formatCurrency(item.totalFee || item.amount || item.tuitionFee)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr className="border-t border-slate-200 bg-slate-50">
-              <td className="px-3 py-3 font-semibold" colSpan={8}>Total Course Fee</td>
+              <td className="px-3 py-3 font-semibold">Total Course Fee</td>
               <td className="px-3 py-3 font-bold">{formatCurrency(structure.totalFee)}</td>
             </tr>
           </tfoot>
@@ -77,7 +65,8 @@ export default function FeeBreakdown({ structure, compact = false }) {
 
       {compact && (
         <p className="text-right text-sm text-slate-500">
-          {formatLabel(structure.feeType)} structure · {items.length} {structure.feeType === 'YEAR' ? 'years' : 'semesters'}
+          {formatLabel(structure.feeType)} structure · {items.length}{' '}
+          {structure.feeType === 'YEAR' ? 'years' : structure.feeType === 'ONE_TIME' ? 'payment' : 'semesters'}
         </p>
       )}
     </div>

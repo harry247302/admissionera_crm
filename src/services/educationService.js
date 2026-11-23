@@ -1461,6 +1461,7 @@ export const toCourseFeePayload = ({
   per_year_fee: perYearFee === '' || perYearFee == null ? null : Number(perYearFee),
   total_sem: totalSem === '' || totalSem == null ? null : Number(totalSem),
   total_years: totalYears === '' || totalYears == null ? null : Number(totalYears),
+  one_time_fee: FEE_TYPE_TO_STRUCTURE[feeType] === 'one_time' ? Number(amount) : undefined,
 });
 
 export const STRUCTURE_TO_FEE_TYPE = {
@@ -1475,9 +1476,14 @@ const FEE_TYPE_PERIOD = {
   ONE_TIME: 'one_time',
 };
 
+const storedFeeAmount = (fee = {}) => {
+  const value = Number(fee.amount ?? fee.one_time_fee ?? fee.tuitionFee ?? 0);
+  return Number.isFinite(value) ? value : 0;
+};
+
 const mapFeeRowToItem = (fee = {}) => {
   const feeType = STRUCTURE_TO_FEE_TYPE[fee.fee_structure_type] || 'SEMESTER';
-  const amount = Number(fee.amount || 0);
+  const amount = storedFeeAmount(fee);
   return {
     id: fee.id,
     uuid: fee.uuid,
@@ -1485,6 +1491,7 @@ const mapFeeRowToItem = (fee = {}) => {
     periodNumber: Number(fee.period_number || 0),
     periodLabel: fee.period_label || '',
     periodType: FEE_TYPE_PERIOD[feeType] || 'semester',
+    amount,
     tuitionFee: amount,
     admissionFee: 0,
     examFee: 0,
@@ -1595,6 +1602,7 @@ const toCourseFeeUpdatePayload = (data = {}) => {
   if (data.periodNumber != null) payload.period_number = Number(data.periodNumber);
   if (data.periodLabel != null) payload.period_label = data.periodLabel;
   if (data.amount != null) payload.amount = Number(data.amount);
+  if (data.one_time_fee != null) payload.one_time_fee = Number(data.one_time_fee);
   if (data.currency != null) payload.currency = data.currency;
   if (data.perSemesterFee !== undefined) {
     payload.per_semester_fee =
