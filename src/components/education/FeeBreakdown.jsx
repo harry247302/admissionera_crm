@@ -1,5 +1,5 @@
 import StatusBadge from './StatusBadge';
-import { formatCurrency, formatLabel } from '../../utils/educationConstants';
+import { formatLabel, formatMoney } from '../../utils/educationConstants';
 
 export default function FeeBreakdown({ structure, compact = false }) {
   if (!structure) {
@@ -9,14 +9,6 @@ export default function FeeBreakdown({ structure, compact = false }) {
       </div>
     );
   }
-
-  const items = [...(structure.items || [])].sort((a, b) => a.periodNumber - b.periodNumber);
-  const periodLabel = (item) => item.periodLabel
-    || (item.periodType === 'year' || structure.feeType === 'YEAR'
-      ? `Year ${item.periodNumber}`
-      : item.periodType === 'one_time' || structure.feeType === 'ONE_TIME'
-        ? 'One-time payment'
-        : `Semester ${item.periodNumber}`);
 
   return (
     <div className="space-y-4">
@@ -30,43 +22,34 @@ export default function FeeBreakdown({ structure, compact = false }) {
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs uppercase tracking-wide text-slate-500">Total Course Fee</p>
-            <p className="text-2xl font-bold text-slate-900">{formatCurrency(structure.totalFee)}</p>
+            <p className="text-xs uppercase tracking-wide text-slate-500">Amount</p>
+            <p className="text-2xl font-bold text-slate-900">{formatMoney(structure.amount ?? structure.totalFee, structure.currency)}</p>
           </div>
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
-            <tr className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-3 py-3">
-                {structure.feeType === 'YEAR' ? 'Year' : structure.feeType === 'ONE_TIME' ? 'Payment' : 'Semester'}
-              </th>
-              <th className="px-3 py-3">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id || item.periodNumber} className="border-t border-slate-100">
-                <td className="px-3 py-3 font-medium">{periodLabel(item)}</td>
-                <td className="px-3 py-3 font-semibold">{formatCurrency(item.totalFee || item.amount || item.tuitionFee)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-slate-200 bg-slate-50">
-              <td className="px-3 py-3 font-semibold">Total Course Fee</td>
-              <td className="px-3 py-3 font-bold">{formatCurrency(structure.totalFee)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <dl className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 px-4 py-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-slate-500">Specialization</dt>
+          <dd className="font-medium text-slate-800">{structure.specializationName || '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-slate-500">Session</dt>
+          <dd className="font-medium text-slate-800">{structure.sessionName || '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-slate-500">Fee type</dt>
+          <dd className="font-medium text-slate-800">{formatLabel(structure.feeType)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-slate-500">Amount</dt>
+          <dd className="font-medium text-slate-800">{formatMoney(structure.amount ?? structure.totalFee, structure.currency)}</dd>
+        </div>
+      </dl>
 
       {compact && (
         <p className="text-right text-sm text-slate-500">
-          {formatLabel(structure.feeType)} structure · {items.length}{' '}
-          {structure.feeType === 'YEAR' ? 'years' : structure.feeType === 'ONE_TIME' ? 'payment' : 'semesters'}
+          {formatLabel(structure.feeType)} · {structure.currency || 'INR'}
         </p>
       )}
     </div>

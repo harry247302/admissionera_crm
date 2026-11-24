@@ -120,7 +120,7 @@ export default function CourseFees() {
             { label: 'Course Fees' },
           ]} />
           <h1 className="text-2xl font-bold text-slate-900">Course Fee Management</h1>
-          <p className="text-sm text-slate-500">Define semester-wise, year-wise, or one-time fees. Each period is saved to the course fee API.</p>
+          <p className="text-sm text-slate-500">Link a course, specialization, and session to a semester, yearly, or one-time fee.</p>
         </div>
         <button className="btn-primary" onClick={() => { setFormCourses([]); setShowForm(true); }}>
           <Plus className="h-4 w-4" /> Add Fee Structure

@@ -1,9 +1,9 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import ActionMenu from './ActionMenu';
 import StatusBadge from './StatusBadge';
-import { formatCurrency } from '../../utils/educationConstants';
+import { formatMoney } from '../../utils/educationConstants';
 
-export default function FeeStructureTable({ structures = [], onView, onEdit, onDelete }) {
+export default function FeeStructureTable({ structures = [], onView, onEdit, onAddFees, onDelete }) {
   return (
     <>
       <div className="card hidden overflow-hidden p-0 lg:block">
@@ -14,8 +14,8 @@ export default function FeeStructureTable({ structures = [], onView, onEdit, onD
               <th className="px-4 py-3">Add Fees</th>
               <th className="px-4 py-3">University</th>
               <th className="px-4 py-3">Fee Type</th>
-              <th className="px-4 py-3">Periods</th>
-              <th className="px-4 py-3">Total Fee</th>
+              <th className="px-4 py-3">Session</th>
+              <th className="px-4 py-3">Amount</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
@@ -41,8 +41,8 @@ export default function FeeStructureTable({ structures = [], onView, onEdit, onD
                   <p className="text-xs text-slate-400">{f.universityCode}</p>
                 </td>
                 <td className="px-4 py-3"><StatusBadge status={f.feeType} /></td>
-                <td className="px-4 py-3">{f.items?.length || 0}</td>
-                <td className="px-4 py-3 font-semibold">{formatCurrency(f.totalFee)}</td>
+                <td className="px-4 py-3">{f.sessionName || '—'}</td>
+                <td className="px-4 py-3 font-semibold">{formatMoney(f.amount ?? f.totalFee, f.currency)}</td>
                 <td className="px-4 py-3"><StatusBadge status={f.status} /></td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end">
@@ -73,7 +73,7 @@ export default function FeeStructureTable({ structures = [], onView, onEdit, onD
             </div>
             <div className="flex items-center justify-between text-sm">
               <StatusBadge status={f.feeType} />
-              <p className="font-semibold">{formatCurrency(f.totalFee)}</p>
+              <p className="font-semibold">{formatMoney(f.amount ?? f.totalFee, f.currency)}</p>
             </div>
             <div className="flex justify-end">
               <ActionMenu

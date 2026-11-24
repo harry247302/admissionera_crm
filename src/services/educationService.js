@@ -1437,31 +1437,16 @@ export const toCourseFeePayload = ({
   specializationId,
   sessionId,
   feeType,
-  totalPeriods,
-  periodNumber,
-  periodLabel,
   amount,
   currency = 'INR',
-  perSemesterFee,
-  perYearFee,
-  totalSem,
-  totalYears,
 }) => ({
   university_id: universityId,
   course_id: courseId,
   specialization_id: specializationId,
   session_id: sessionId || null,
   fee_structure_type: FEE_TYPE_TO_STRUCTURE[feeType] || String(feeType || '').toLowerCase(),
-  total_periods: Number(totalPeriods),
-  period_number: Number(periodNumber),
-  period_label: periodLabel,
   amount: Number(amount),
   currency,
-  per_semester_fee: perSemesterFee === '' || perSemesterFee == null ? null : Number(perSemesterFee),
-  per_year_fee: perYearFee === '' || perYearFee == null ? null : Number(perYearFee),
-  total_sem: totalSem === '' || totalSem == null ? null : Number(totalSem),
-  total_years: totalYears === '' || totalYears == null ? null : Number(totalYears),
-  one_time_fee: FEE_TYPE_TO_STRUCTURE[feeType] === 'one_time' ? Number(amount) : undefined,
 });
 
 export const STRUCTURE_TO_FEE_TYPE = {
@@ -1512,52 +1497,33 @@ const structureKey = (fee = {}) => [
   fee.fee_structure_type || '',
 ].join('::');
 
-/** Group flat course_fees period rows into fee-structure cards for the UI. */
-export const groupCourseFeesIntoStructures = (rows = []) => {
-  const groups = new Map();
-
-  rows.forEach((fee) => {
-    const key = structureKey(fee);
-    if (!groups.has(key)) {
-      const feeType = STRUCTURE_TO_FEE_TYPE[fee.fee_structure_type] || 'SEMESTER';
-      groups.set(key, {
-        id: key,
-        key,
-        universityId: fee.university_numeric_id || fee.university_id,
-        universityUuid: fee.university_id,
-        universityName: fee.university_name || '',
-        universityCode: '',
-        courseId: fee.course_id,
-        courseName: fee.course_name || '',
-        courseCode: '',
-        specializationId: fee.specialization_id,
-        specializationName: fee.specialization_name || '',
-        sessionId: fee.session_id || '',
-        sessionName: fee.session_name || '',
-        perSemesterFee: fee.per_seme_fees ?? fee.per_semester_fee ?? '',
-        perYearFee: fee.per_year_fees ?? fee.per_year_fee ?? '',
-        totalSem: fee.total_sem ?? '',
-        totalYears: fee.total_years ?? '',
-        feeType,
-        feeStructureType: fee.fee_structure_type,
-        totalPeriods: Number(fee.total_periods || 0),
-        currency: fee.currency || 'INR',
-        status: 'ACTIVE',
-        items: [],
-      });
-    }
-    groups.get(key).items.push(mapFeeRowToItem(fee));
-  });
-
-  return Array.from(groups.values()).map((structure) => {
-    const items = structure.items.sort((a, b) => a.periodNumber - b.periodNumber);
-    return {
-      ...structure,
-      items,
-      totalFee: items.reduce((sum, item) => sum + Number(item.totalFee || 0), 0),
-    };
-  });
-};
+/** One course_fees row is one fee record. */
+export const groupCourseFeesIntoStructures = (rows = []) => rows.map((fee) => {
+  const feeType = STRUCTURE_TO_FEE_TYPE[fee.fee_structure_type] || 'SEMESTER';
+  return {
+    id: fee.uuid,
+    uuid: fee.uuid,
+    key: structureKey(fee),
+    universityId: fee.university_numeric_id || fee.university_id,
+    universityUuid: fee.university_id,
+    universityName: fee.university_name || '',
+    universityCode: '',
+    courseId: fee.course_id,
+    courseName: fee.course_name || '',
+    courseCode: '',
+    specializationId: fee.specialization_id,
+    specializationName: fee.specialization_name || '',
+    sessionId: fee.session_id || '',
+    sessionName: fee.session_name || '',
+    feeType,
+    feeStructureType: fee.fee_structure_type,
+    amount: storedFeeAmount(fee),
+    currency: fee.currency || 'INR',
+    status: 'ACTIVE',
+    items: [mapFeeRowToItem(fee)],
+    totalFee: storedFeeAmount(fee),
+  };
+});
 
 const filterFeeStructures = (structures, params = {}) => {
   let list = [...structures];
@@ -1598,32 +1564,12 @@ const toCourseFeeUpdatePayload = (data = {}) => {
     payload.fee_structure_type =
       FEE_TYPE_TO_STRUCTURE[data.feeType] || String(data.feeType).toLowerCase();
   }
-  if (data.totalPeriods != null) payload.total_periods = Number(data.totalPeriods);
-  if (data.periodNumber != null) payload.period_number = Number(data.periodNumber);
-  if (data.periodLabel != null) payload.period_label = data.periodLabel;
   if (data.amount != null) payload.amount = Number(data.amount);
-  if (data.one_time_fee != null) payload.one_time_fee = Number(data.one_time_fee);
   if (data.currency != null) payload.currency = data.currency;
-  if (data.perSemesterFee !== undefined) {
-    payload.per_semester_fee =
-      data.perSemesterFee === '' || data.perSemesterFee == null ? null : Number(data.perSemesterFee);
-  }
-  if (data.perYearFee !== undefined) {
-    payload.per_year_fee =
-      data.perYearFee === '' || data.perYearFee == null ? null : Number(data.perYearFee);
-  }
-  if (data.totalSem !== undefined) {
-    payload.total_sem = data.totalSem === '' || data.totalSem == null ? null : Number(data.totalSem);
-  }
-  if (data.totalYears !== undefined) {
-    payload.total_years =
-      data.totalYears === '' || data.totalYears == null ? null : Number(data.totalYears);
-  }
   return payload;
 };
 
-/** POST /academic/courses-fees creates one fee row per period, so a full
- *  structure is sent as a sequence of requests keyed to one specialization. */
+/** POST /academic/courses-fees creates one course_fees row. */
 export const academicCourseFeeService = {
   create: async (data) => {
     const res = await api.post('/academic/courses-fees', toCourseFeePayload(data));
@@ -1709,11 +1655,7 @@ const liveFeeService = {
   },
   update: async (id, data) => ({ data: { feeStructure: { id, ...data } } }),
   delete: async (id) => {
-    const { data } = await liveFeeService.getById(id);
-    const items = data.feeStructure?.items || [];
-    for (const item of items) {
-      if (item.uuid) await academicCourseFeeService.remove(item.uuid);
-    }
+    await academicCourseFeeService.remove(id);
     return { data: { id } };
   },
 };
