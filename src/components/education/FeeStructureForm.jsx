@@ -263,6 +263,7 @@ export default function FeeStructureForm({
             />
           </div>
         </FormField>
+        {/* . */}
         {/* <FormField label="Fee Type *" error={errors.feeType}>
           <div className="grid grid-cols-3 gap-2">
             {FEE_TYPES.map((type) => (
