@@ -4,14 +4,12 @@ import toast from 'react-hot-toast';
 import FormField from './FormField';
 import UniversitySelect from './UniversitySelect';
 import CourseSelect from './CourseSelect';
-import CourseContentTablesEditor, {
-  emptyContentTables,
-  mapApiTablesToEditor,
-} from './courseWizard/CourseContentTablesEditor';
-import { CURRENCIES, FEE_TYPES, formatMoney } from '../../utils/educationConstants';
+import Step2ContentTables from './courseWizard/Step2ContentTables';
+import { emptyContentTables } from './courseWizard/CourseContentTablesEditor';
+import { CURRENCIES, formatMoney } from '../../utils/educationConstants';
 import {
   academicCourseFeeService,
-  courseContentTableService,
+  courseFeeContentTableService,
   sessionService,
   specializationService,
 } from '../../services/educationService';
@@ -26,6 +24,7 @@ export default function FeeStructureForm({
   onCancel,
 }) {
   const existingUuid = defaultValues?.uuid || defaultValues?.items?.[0]?.uuid || '';
+  const [savedUuid, setSavedUuid] = useState(existingUuid);
   const [universityId, setUniversityId] = useState(
     defaultValues?.universityUuid || defaultValues?.universityId || ''
   );
@@ -61,33 +60,12 @@ export default function FeeStructureForm({
     if (courseSpecializations.length) return courseSpecializations;
     return catalogSpecializations;
   }, [courseSpecializations, catalogSpecializations]);
-
+  console.log(specializations);
   const isEditing = Boolean(existingUuid);
 
   useEffect(() => {
     onUniversityChange?.(universityId);
   }, [universityId, onUniversityChange]);
-
-  useEffect(() => {
-    const courseRef = selectedCourse?.uuid || selectedCourse?.id || courseId;
-    if (!courseRef) {
-      setContentTables(emptyContentTables());
-      return undefined;
-    }
-
-    let active = true;
-    courseContentTableService.getByCourse(courseRef)
-      .then((res) => {
-        if (!active) return;
-        const rows = res.data || [];
-        setContentTables(rows.length ? mapApiTablesToEditor(rows) : emptyContentTables());
-      })
-      .catch(() => {
-        if (active) setContentTables(emptyContentTables());
-      });
-
-    return () => { active = false; };
-  }, [courseId, selectedCourse]);
 
   useEffect(() => {
     let active = true;
@@ -157,25 +135,25 @@ export default function FeeStructureForm({
 
     setSaving(true);
     try {
-      const saved = isEditing
-        ? await academicCourseFeeService.update(existingUuid, payload)
+      const feeId = savedUuid || existingUuid;
+      const saved = feeId
+        ? await academicCourseFeeService.update(feeId, payload)
         : await academicCourseFeeService.create(payload);
+      const feeUuid = saved?.uuid || feeId;
+      setSavedUuid(feeUuid);
 
-      const tablesToSave = contentTables.filter((table) => {
-        const hasCells = table.rows?.some((row) =>
-          Object.values(row.cells || {}).some((cell) => String(cell || '').trim())
-        );
-        return hasCells || String(table.title || '').trim();
-      });
-      if (tablesToSave.length) {
-        await courseContentTableService.saveMany(courseRef, contentTables);
+      const savedTableIds = await courseFeeContentTableService.saveMany(feeUuid, contentTables);
+      if (savedTableIds.length) {
+        setContentTables((prev) => prev.map((table) => (
+          savedTableIds.includes(table.clientId) ? { ...table, persisted: true } : table
+        )));
       }
 
-      toast.success(isEditing ? 'Course fee updated' : 'Course fee saved');
+      toast.success(feeId ? 'Course fee updated' : 'Course fee saved');
       onSubmit?.({
         ...payload,
-        uuid: saved?.uuid || existingUuid,
-        id: saved?.uuid || existingUuid,
+        uuid: feeUuid,
+        id: feeUuid,
       });
     } catch (err) {
       const message = err?.response?.data?.message || err?.message || 'Failed to save course fee';
@@ -271,7 +249,7 @@ export default function FeeStructureForm({
             {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </FormField>
-        <FormField label="Amount *" error={errors.amount}>
+        <FormField label="Full Fees  *" error={errors.amount}>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{currencySymbol}</span>
             <input
@@ -305,13 +283,14 @@ export default function FeeStructureForm({
         </FormField> */}
       </div>
 
-      <CourseContentTablesEditor
-        mode="tables"
-        value={contentTables}
-        onChange={setContentTables}
+  
+
+      {/* <Step2ContentTables
+        contentTables={contentTables}
+        onContentTablesChange={setContentTables}
       />
 
-      {errors.form && <p className="text-xs text-red-600">{errors.form}</p>}
+      {errors.form && <p className="text-xs text-red-600">{errors.form}</p>} */}
 
       <div className="flex justify-end gap-3">
         {onCancel && (
