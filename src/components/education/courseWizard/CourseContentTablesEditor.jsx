@@ -220,23 +220,50 @@ export default function CourseContentTablesEditor({
       }),
     });
   };
-
+  const RenameColumnInput = ({ table, column, renameColumn }) => {
+    const [value, setValue] = useState(column);
+  
+    useEffect(() => {
+      setValue(column);
+    }, [column]);
+  
+    const handleRename = () => {
+      renameColumn(table, column, value);
+    };
+  
+    return (
+      <input
+        className="input !py-1.5 text-xs font-semibold"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={handleRename}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    );
+  };
   const renameColumn = (table, oldName, nextName) => {
     const name = nextName.trim() || oldName;
+  
     if (name === oldName) return;
     if (table.columns.includes(name)) return;
-
+  
     updateTable(table.clientId, {
-      columns: table.columns.map((col) => (col === oldName ? name : col)),
+      columns: table.columns.map((col) =>
+        col === oldName ? name : col
+      ),
       rows: table.rows.map((row) => {
         const cells = { ...row.cells };
-        cells[name] = cells[oldName] ?? '';
+        cells[name] = cells[oldName] ?? "";
         delete cells[oldName];
+  
         return { ...row, cells };
       }),
     });
   };
-
   const addRow = (table) => {
     updateTable(table.clientId, {
       rows: [...table.rows, newRow(table.columns)],
@@ -444,11 +471,11 @@ export default function CourseContentTablesEditor({
                       {table.columns.map((column) => (
                         <th key={column} className="border-b border-slate-200 px-2 py-2">
                           <div className="flex items-center gap-1">
-                            <input
-                              className="input !py-1.5 text-xs font-semibold"
-                              value={column}
-                              onChange={(e) => renameColumn(table, column, e.target.value)}
-                            />
+                          <RenameColumnInput
+  table={table}
+  column={column}
+  renameColumn={renameColumn}
+/>
                             {table.columns.length > 1 && (
                               <button
                                 type="button"

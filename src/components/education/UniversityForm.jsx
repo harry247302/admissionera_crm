@@ -202,15 +202,18 @@ export default function UniversityForm({ defaultValues, onSubmit, loading, onCan
           'https://backend.admissionera.com/api/approvals/get-approvals'
         );
 
+        
         if (!response.ok) {
           throw new Error('Failed to fetch approvals');
         }
-
+        
         const result = await response.json();
+        console.log(result,"+++++++++++++++++");
+
         const data = Array.isArray(result)
           ? result
           : result.data ?? result.approvals ?? [];
-
+        // console.log(data,"+++++++++++++++++");
         setApprovals(data);
       } catch (error) {
         setApprovalsError(
@@ -585,6 +588,7 @@ export default function UniversityForm({ defaultValues, onSubmit, loading, onCan
               {approvals.map((approval, index) => {
                 const isSelected = isApprovalSelected(approval, selectedApprovals);
                 const label = formatApprovalLabel(approval);
+                
                 const key = getApprovalKey(approval) || index;
                 const logoSrc = resolveAssetUrl(
                   typeof approval === 'string'

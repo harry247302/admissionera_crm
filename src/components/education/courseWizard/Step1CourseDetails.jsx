@@ -28,6 +28,14 @@ export default function Step1CourseDetails({
             {...register('name', { required: 'Course name is required' })}
           />
         </FormField>
+
+        <FormField label="Duration *" error={errors.duration?.message}>
+          <input
+            className="input"
+            placeholder="e.g. 2 years"
+            {...register('duration', { required: 'Duration is required' })}
+          />
+        </FormField>
         <FormField label="Short Name *" error={errors.code?.message}>
           <input
             className="input uppercase"

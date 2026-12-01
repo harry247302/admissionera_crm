@@ -187,9 +187,7 @@ export default function CourseDetails() {
             <Info label="Location" value={course.universityLocation} />
             <h2 className="pt-2 font-semibold text-slate-900">Programme</h2>
             <Info label="Level" value={formatLabel(course.level)} />
-            <Info label="Duration" value={`${course.duration} ${formatLabel(course.durationUnit).toLowerCase()}`} />
-            <Info label="Semesters" value={course.numberOfSemesters} />
-            <Info label="Years" value={course.numberOfYears} />
+            <Info label="Duration" value={course.duration || '—'} />
           </div>
         </div>
       )}

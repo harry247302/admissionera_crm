@@ -14,6 +14,32 @@ import {
   specializationService,
 } from '../../services/educationService';
 
+/** BA(Honours) -> BA, BA26 -> BA, B.A. -> BA, MBA-FIN -> MBA, BAHONS -> BA */
+const extractBaseCode = (value = '') => {
+  let raw = String(value || '').trim().toUpperCase();
+  if (!raw) return '';
+
+  // Cut off parenthetical / separator tails first: BA(Honours), MBA-FIN, BA | Online
+  raw = raw.split('(')[0].trim();
+  raw = raw.split(/[\s\-_\/|,]/)[0].trim();
+
+  // Keep only A-Z / 0-9, then take the leading letters.
+  const cleaned = raw.replace(/[^A-Z0-9]/g, '');
+  let letters = cleaned.match(/^[A-Z]+/)?.[0] || '';
+
+  // Normalize common suffixes glued to the code: BAHONS / BAHONOURS -> BA
+  letters = letters.replace(/(HONOURS|HONORS|HONS)$/i, '');
+  return letters;
+};
+
+const isRelatedCode = (courseCode = '', specializationCode = '') => {
+  const courseBase = extractBaseCode(courseCode);
+  const specBase = extractBaseCode(specializationCode);
+  if (!courseBase || !specBase) return false;
+  // Exact base only so BA matches BA26, but not BBA.
+  return courseBase === specBase;
+};
+
 export default function FeeStructureForm({
   defaultValues,
   universities = [],
@@ -56,11 +82,51 @@ export default function FeeStructureForm({
   );
 
   const courseSpecializations = selectedCourse?.specializations || [];
+
   const specializations = useMemo(() => {
-    if (courseSpecializations.length) return courseSpecializations;
-    return catalogSpecializations;
-  }, [courseSpecializations, catalogSpecializations]);
-  console.log(specializations);
+    if (!courseId) return [];
+
+    const courseCode = selectedCourse?.code || selectedCourse?.degree || '';
+    const courseBase = extractBaseCode(courseCode);
+
+    const byId = new Map();
+    const add = (list = []) => {
+      list.forEach((spec) => {
+        const key = String(spec.uuid || spec.id || '');
+        if (!key || byId.has(key)) return;
+        byId.set(key, spec);
+      });
+    };
+
+    const matchesCourse = (spec) =>
+      isRelatedCode(courseCode, spec.code || spec.shortName || '');
+
+    if (courseBase) {
+      // Linked specs for this course that share the same base code.
+      add(courseSpecializations.filter(matchesCourse));
+      // Catalog specs with related codes: BA(Honours) <-> BA26
+      add(catalogSpecializations.filter(matchesCourse));
+    } else if (courseSpecializations.length) {
+      add(courseSpecializations);
+    }
+
+    // Keep the currently selected value visible while editing.
+    if (specializationId) {
+      const selected = [...courseSpecializations, ...catalogSpecializations].find(
+        (s) => String(s.uuid || s.id) === String(specializationId)
+      );
+      if (selected) add([selected]);
+    }
+
+    return [...byId.values()];
+  }, [
+    courseId,
+    courseSpecializations,
+    catalogSpecializations,
+    selectedCourse,
+    specializationId,
+  ]);
+
   const isEditing = Boolean(existingUuid);
 
   useEffect(() => {
@@ -194,11 +260,13 @@ export default function FeeStructureForm({
           label="Specialization *"
           error={errors.specializationId}
           hint={
-            courseId && !specializations.length
-              ? 'No specializations available yet — create one first'
-              : (!courseSpecializations.length && catalogSpecializations.length
-                ? 'Showing catalog specializations (none linked to this course yet)'
-                : undefined)
+            !courseId
+              ? 'Select a course first'
+              : (courseId && !specializations.length
+                ? `No specializations match code ${selectedCourse?.code || ''} — check specialization codes`
+                : (selectedCourse?.code
+                  ? `Showing specializations related to ${extractBaseCode(selectedCourse.code)}`
+                  : undefined))
           }
         >
           <select

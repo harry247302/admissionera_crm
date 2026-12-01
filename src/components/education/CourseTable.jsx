@@ -92,10 +92,10 @@ export default function CourseTable({
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500">
               <th className="px-4 py-3"><SortHeader field="name">Course</SortHeader></th>
-              <th className="px-4 py-3"><SortHeader field="universityName">University</SortHeader></th>
+              <th className="px-4 py-3"><SortHeader field="universityName">Duration</SortHeader></th>
               <th className="px-4 py-3">FAQs</th>
               <th className="px-4 py-3"><SortHeader field="level">Level</SortHeader></th>
-              <th className="px-4 py-3">Specialization</th>
+              <th className="px-4 py-3">Short Name</th>
               {/* <th className="px-4 py-3">Fee Breakdown</th> */}
               <th className="px-4 py-3">Total Fee</th>
               <th className="px-4 py-3"><SortHeader field="status">Status</SortHeader></th>
@@ -120,8 +120,8 @@ export default function CourseTable({
                 </td>
               
                 <td className="align-top px-4 py-3">
-                  <p className="text-slate-700">{course.universityName || '—'}</p>
-                  <p className="text-xs text-slate-400">{course.universityCode}</p>
+                  <p className="text-slate-700">{course.duration || '—'}</p>Years
+                  {/* <p className="text-xs text-slate-400">{course.universityCode}</p> */}
                 </td>
                 <td className="align-top px-4 py-3">
                   <button
@@ -140,7 +140,7 @@ export default function CourseTable({
                       {spec.code && <p className="font-mono text-xs text-slate-400">{spec.code}</p>}
                     </>
                   ) : (
-                    <span className="text-slate-400">No specialization</span>
+                    <span className="text-slate-400">{course.code}</span>
                   )}
                 </td>
                 {/* <td className="align-top px-4 py-3">
