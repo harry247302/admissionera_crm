@@ -25,6 +25,7 @@ const normalizeCourseFormValues = (defaultValues = {}) => ({
   studyMode: '',
   attendanceMode: '',
   language: '',
+  rating: '',
   ...defaultValues,
   studyMode: defaultValues?.studyMode || defaultValues?.study_mode || '',
   attendanceMode: defaultValues?.attendanceMode || defaultValues?.attendance_mode || '',
@@ -32,6 +33,7 @@ const normalizeCourseFormValues = (defaultValues = {}) => ({
   status:
     defaultValues?.status
     || (defaultValues?.is_active === false ? 'INACTIVE' : 'ACTIVE'),
+  rating: defaultValues?.rating != null ? String(defaultValues.rating) : '',
 });
 
 export default function CourseForm({

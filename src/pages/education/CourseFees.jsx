@@ -9,6 +9,7 @@ import {
 import { courseService } from '../../services/educationService';
 import FeeStructureTable from '../../components/education/FeeStructureTable';
 import FeeStructureForm from '../../components/education/FeeStructureForm';
+import CourseFeesTablesEditor from '../../components/education/CourseFeesTablesEditor';
 import FeeBreakdown from '../../components/education/FeeBreakdown';
 import Breadcrumb from '../../components/education/Breadcrumb';
 import Pagination from '../../components/education/Pagination';
@@ -34,6 +35,7 @@ export default function CourseFees() {
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [viewItem, setViewItem] = useState(null);
+  const [feesTableItem, setFeesTableItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [formCourses, setFormCourses] = useState([]);
 
@@ -184,7 +186,7 @@ export default function CourseFees() {
             structures={feeStructures}
             onView={openView}
             onEdit={openEdit}
-            onAddFees={openEdit}
+            onAddFees={setFeesTableItem}
             onDelete={setDeleteTarget}
           />
           <Pagination
@@ -206,6 +208,22 @@ export default function CourseFees() {
           loading={saving}
           onCancel={() => setShowForm(false)}
         />
+      </Modal>
+
+      <Modal
+        open={!!feesTableItem}
+        onClose={() => setFeesTableItem(null)}
+        title="Update course fee tables"
+        size="xl"
+      >
+        {feesTableItem && (
+          <CourseFeesTablesEditor
+            key={feesTableItem.uuid || feesTableItem.id}
+            fee={feesTableItem}
+            onCancel={() => setFeesTableItem(null)}
+            onSaved={() => setFeesTableItem(null)}
+          />
+        )}
       </Modal>
 
       <Modal open={!!editItem} onClose={() => setEditItem(null)} title="Edit Fee Structure" size="xl">

@@ -4,17 +4,41 @@ import toast from 'react-hot-toast';
 import FormField from './FormField';
 import UniversitySelect from './UniversitySelect';
 import CourseSelect from './CourseSelect';
-import CourseContentTablesEditor, {
-  emptyContentTables,
-  mapApiTablesToEditor,
-} from './courseWizard/CourseContentTablesEditor';
-import { CURRENCIES, FEE_TYPES, formatMoney } from '../../utils/educationConstants';
+import Step2ContentTables from './courseWizard/Step2ContentTables';
+import { emptyContentTables } from './courseWizard/CourseContentTablesEditor';
+import { CURRENCIES, formatMoney } from '../../utils/educationConstants';
 import {
   academicCourseFeeService,
-  courseContentTableService,
+  courseFeeContentTableService,
   sessionService,
   specializationService,
 } from '../../services/educationService';
+
+/** BA(Honours) -> BA, BA26 -> BA, B.A. -> BA, MBA-FIN -> MBA, BAHONS -> BA */
+const extractBaseCode = (value = '') => {
+  let raw = String(value || '').trim().toUpperCase();
+  if (!raw) return '';
+
+  // Cut off parenthetical / separator tails first: BA(Honours), MBA-FIN, BA | Online
+  raw = raw.split('(')[0].trim();
+  raw = raw.split(/[\s\-_\/|,]/)[0].trim();
+
+  // Keep only A-Z / 0-9, then take the leading letters.
+  const cleaned = raw.replace(/[^A-Z0-9]/g, '');
+  let letters = cleaned.match(/^[A-Z]+/)?.[0] || '';
+
+  // Normalize common suffixes glued to the code: BAHONS / BAHONOURS -> BA
+  letters = letters.replace(/(HONOURS|HONORS|HONS)$/i, '');
+  return letters;
+};
+
+const isRelatedCode = (courseCode = '', specializationCode = '') => {
+  const courseBase = extractBaseCode(courseCode);
+  const specBase = extractBaseCode(specializationCode);
+  if (!courseBase || !specBase) return false;
+  // Exact base only so BA matches BA26, but not BBA.
+  return courseBase === specBase;
+};
 
 export default function FeeStructureForm({
   defaultValues,
@@ -26,6 +50,7 @@ export default function FeeStructureForm({
   onCancel,
 }) {
   const existingUuid = defaultValues?.uuid || defaultValues?.items?.[0]?.uuid || '';
+  const [savedUuid, setSavedUuid] = useState(existingUuid);
   const [universityId, setUniversityId] = useState(
     defaultValues?.universityUuid || defaultValues?.universityId || ''
   );
@@ -57,37 +82,56 @@ export default function FeeStructureForm({
   );
 
   const courseSpecializations = selectedCourse?.specializations || [];
+
   const specializations = useMemo(() => {
-    if (courseSpecializations.length) return courseSpecializations;
-    return catalogSpecializations;
-  }, [courseSpecializations, catalogSpecializations]);
+    if (!courseId) return [];
+
+    const courseCode = selectedCourse?.code || selectedCourse?.degree || '';
+    const courseBase = extractBaseCode(courseCode);
+
+    const byId = new Map();
+    const add = (list = []) => {
+      list.forEach((spec) => {
+        const key = String(spec.uuid || spec.id || '');
+        if (!key || byId.has(key)) return;
+        byId.set(key, spec);
+      });
+    };
+
+    const matchesCourse = (spec) =>
+      isRelatedCode(courseCode, spec.code || spec.shortName || '');
+
+    if (courseBase) {
+      // Linked specs for this course that share the same base code.
+      add(courseSpecializations.filter(matchesCourse));
+      // Catalog specs with related codes: BA(Honours) <-> BA26
+      add(catalogSpecializations.filter(matchesCourse));
+    } else if (courseSpecializations.length) {
+      add(courseSpecializations);
+    }
+
+    // Keep the currently selected value visible while editing.
+    if (specializationId) {
+      const selected = [...courseSpecializations, ...catalogSpecializations].find(
+        (s) => String(s.uuid || s.id) === String(specializationId)
+      );
+      if (selected) add([selected]);
+    }
+
+    return [...byId.values()];
+  }, [
+    courseId,
+    courseSpecializations,
+    catalogSpecializations,
+    selectedCourse,
+    specializationId,
+  ]);
 
   const isEditing = Boolean(existingUuid);
 
   useEffect(() => {
     onUniversityChange?.(universityId);
   }, [universityId, onUniversityChange]);
-
-  useEffect(() => {
-    const courseRef = selectedCourse?.uuid || selectedCourse?.id || courseId;
-    if (!courseRef) {
-      setContentTables(emptyContentTables());
-      return undefined;
-    }
-
-    let active = true;
-    courseContentTableService.getByCourse(courseRef)
-      .then((res) => {
-        if (!active) return;
-        const rows = res.data || [];
-        setContentTables(rows.length ? mapApiTablesToEditor(rows) : emptyContentTables());
-      })
-      .catch(() => {
-        if (active) setContentTables(emptyContentTables());
-      });
-
-    return () => { active = false; };
-  }, [courseId, selectedCourse]);
 
   useEffect(() => {
     let active = true;
@@ -157,25 +201,25 @@ export default function FeeStructureForm({
 
     setSaving(true);
     try {
-      const saved = isEditing
-        ? await academicCourseFeeService.update(existingUuid, payload)
+      const feeId = savedUuid || existingUuid;
+      const saved = feeId
+        ? await academicCourseFeeService.update(feeId, payload)
         : await academicCourseFeeService.create(payload);
+      const feeUuid = saved?.uuid || feeId;
+      setSavedUuid(feeUuid);
 
-      const tablesToSave = contentTables.filter((table) => {
-        const hasCells = table.rows?.some((row) =>
-          Object.values(row.cells || {}).some((cell) => String(cell || '').trim())
-        );
-        return hasCells || String(table.title || '').trim();
-      });
-      if (tablesToSave.length) {
-        await courseContentTableService.saveMany(courseRef, contentTables);
+      const savedTableIds = await courseFeeContentTableService.saveMany(feeUuid, contentTables);
+      if (savedTableIds.length) {
+        setContentTables((prev) => prev.map((table) => (
+          savedTableIds.includes(table.clientId) ? { ...table, persisted: true } : table
+        )));
       }
 
-      toast.success(isEditing ? 'Course fee updated' : 'Course fee saved');
+      toast.success(feeId ? 'Course fee updated' : 'Course fee saved');
       onSubmit?.({
         ...payload,
-        uuid: saved?.uuid || existingUuid,
-        id: saved?.uuid || existingUuid,
+        uuid: feeUuid,
+        id: feeUuid,
       });
     } catch (err) {
       const message = err?.response?.data?.message || err?.message || 'Failed to save course fee';
@@ -216,11 +260,13 @@ export default function FeeStructureForm({
           label="Specialization *"
           error={errors.specializationId}
           hint={
-            courseId && !specializations.length
-              ? 'No specializations available yet — create one first'
-              : (!courseSpecializations.length && catalogSpecializations.length
-                ? 'Showing catalog specializations (none linked to this course yet)'
-                : undefined)
+            !courseId
+              ? 'Select a course first'
+              : (courseId && !specializations.length
+                ? `No specializations match code ${selectedCourse?.code || ''} — check specialization codes`
+                : (selectedCourse?.code
+                  ? `Showing specializations related to ${extractBaseCode(selectedCourse.code)}`
+                  : undefined))
           }
         >
           <select
@@ -271,7 +317,7 @@ export default function FeeStructureForm({
             {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </FormField>
-        <FormField label="Amount *" error={errors.amount}>
+        <FormField label="Full Fees  *" error={errors.amount}>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{currencySymbol}</span>
             <input
@@ -285,6 +331,7 @@ export default function FeeStructureForm({
             />
           </div>
         </FormField>
+        {/* . */}
         {/* <FormField label="Fee Type *" error={errors.feeType}>
           <div className="grid grid-cols-3 gap-2">
             {FEE_TYPES.map((type) => (
@@ -305,13 +352,14 @@ export default function FeeStructureForm({
         </FormField> */}
       </div>
 
-      <CourseContentTablesEditor
-        mode="tables"
-        value={contentTables}
-        onChange={setContentTables}
+  
+
+      {/* <Step2ContentTables
+        contentTables={contentTables}
+        onContentTablesChange={setContentTables}
       />
 
-      {errors.form && <p className="text-xs text-red-600">{errors.form}</p>}
+      {errors.form && <p className="text-xs text-red-600">{errors.form}</p>} */}
 
       <div className="flex justify-end gap-3">
         {onCancel && (

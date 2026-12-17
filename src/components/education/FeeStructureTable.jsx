@@ -75,6 +75,9 @@ export default function FeeStructureTable({ structures = [], onView, onEdit, onA
               <StatusBadge status={f.feeType} />
               <p className="font-semibold">{formatMoney(f.amount ?? f.totalFee, f.currency)}</p>
             </div>
+            <button type="button" className="text-left text-sm font-medium text-brand-600" onClick={() => onAddFees?.(f)}>
+              Add Fees
+            </button>
             <div className="flex justify-end">
               <ActionMenu
                 items={[

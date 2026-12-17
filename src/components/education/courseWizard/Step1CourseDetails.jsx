@@ -28,6 +28,14 @@ export default function Step1CourseDetails({
             {...register('name', { required: 'Course name is required' })}
           />
         </FormField>
+
+        <FormField label="Duration *" error={errors.duration?.message}>
+          <input
+            className="input"
+            placeholder="e.g. 2 years"
+            {...register('duration', { required: 'Duration is required' })}
+          />
+        </FormField>
         <FormField label="Short Name *" error={errors.code?.message}>
           <input
             className="input uppercase"
@@ -86,6 +94,21 @@ export default function Step1CourseDetails({
               <option key={s} value={s}>{formatLabel(s)}</option>
             ))}
           </select>
+        </FormField>
+        <FormField label="Rating (out of 10)" error={errors.rating?.message}>
+          <input
+            className="input"
+            type="number"
+            step="0.1"
+            min="0"
+            max="10"
+            placeholder="e.g. 8.5"
+            {...register('rating', {
+              min: { value: 0, message: 'Rating cannot be negative' },
+              max: { value: 10, message: 'Rating cannot exceed 10' },
+              validate: (v) => v === '' || v == null || (!isNaN(Number(v))) || 'Rating must be a number',
+            })}
+          />
         </FormField>
       </div>
     </div>

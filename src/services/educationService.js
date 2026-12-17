@@ -346,6 +346,7 @@ const mockCourseService = {
       description: payload.description?.trim() || '',
       eligibility: payload.eligibility?.trim() || '',
       status: payload.status || 'ACTIVE',
+      rating: payload.rating !== '' && payload.rating != null ? Number(payload.rating) : null,
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
@@ -825,6 +826,7 @@ const mapCourse = (row = {}) => {
     attendanceMode: row.attendanceMode || row.attendance_mode || '',
     language: row.language || '',
     status: row.status || (row.is_active === false ? 'INACTIVE' : 'ACTIVE'),
+    rating: row.rating != null ? Number(row.rating) : null,
     createdAt: row.createdAt || row.created_at,
     updatedAt: row.updatedAt || row.updated_at,
     specializations,
@@ -847,6 +849,7 @@ const toCoursePayload = (data) => ({
   language: data.language,
   status: data.status,
   is_active: data.status ? data.status === 'ACTIVE' : undefined,
+  rating: data.rating !== '' && data.rating != null ? Number(data.rating) : null,
 });
 
 const mapSpecialization = (row = {}) => ({
@@ -1616,6 +1619,144 @@ export const academicCourseFeeService = {
   remove: async (uuid) => {
     const res = await api.delete(`/academic/courses-fees/${uuid}`);
     return res.data?.data || res.data;
+  },
+};
+
+const courseFeeTableRowPayload = (table, row, rowIndex) => {
+  const content = {};
+  (table.columns || []).forEach((col) => {
+    content[col] = row.cells?.[col] ?? '';
+  });
+  const label = String(content[table.columns?.[0]] || '').trim()
+    || Object.values(content).find((value) => String(value).trim())
+    || `Row ${rowIndex + 1}`;
+  return {
+    label,
+    content,
+    sort_order: Number(row.sortOrder) || rowIndex,
+  };
+};
+
+const courseFeeTableHasContent = (table) => {
+  const hasCells = table.rows?.some((row) =>
+    Object.values(row.cells || {}).some((cell) => String(cell || '').trim())
+  );
+  return hasCells || Boolean(String(table.title || '').trim());
+};
+
+/** POST /academic/course-fees-tables and /academic/course-fees-table-rows */
+export const courseFeeContentTableService = {
+  createTable: async (data) => {
+    const res = await api.post('/academic/course-fees-tables', data);
+    return res.data?.data || res.data;
+  },
+  createRow: async (data) => {
+    const res = await api.post('/academic/course-fees-table-rows', data);
+    return res.data?.data || res.data;
+  },
+  getByCourseFee: async (courseFeesUuid) => {
+    const res = await api.get(`/academic/course-fees-tables/${courseFeesUuid}`);
+    return res.data?.data || [];
+  },
+  updateTable: async (id, data) => {
+    const res = await api.put(`/academic/course-fees-tables/${id}`, data);
+    return res.data?.data || res.data;
+  },
+  removeTable: async (id) => {
+    const res = await api.delete(`/academic/course-fees-tables/${id}`);
+    return res.data?.data || res.data;
+  },
+  updateRow: async (id, data) => {
+    const res = await api.put(`/academic/course-fees-table-rows/${id}`, data);
+    return res.data?.data || res.data;
+  },
+  removeRow: async (id) => {
+    const res = await api.delete(`/academic/course-fees-table-rows/${id}`);
+    return res.data?.data || res.data;
+  },
+  saveMany: async (courseFeesUuid, tables = []) => {
+    const savedClientIds = [];
+
+    for (const [tableIndex, table] of tables.entries()) {
+      if (table.persisted) continue;
+      const hasContent = table.rows?.some((row) =>
+        Object.values(row.cells || {}).some((cell) => String(cell || '').trim())
+      );
+      if (!hasContent && !String(table.title || '').trim()) continue;
+
+      const created = await courseFeeContentTableService.createTable({
+        course_fees_uuid: courseFeesUuid,
+        title: table.title?.trim() || `Table ${tableIndex + 1}`,
+        sort_order: Number.isFinite(Number(table.sortOrder)) ? Number(table.sortOrder) : tableIndex,
+      });
+      const tableId = created?.id;
+      if (!tableId) continue;
+
+      for (const [rowIndex, row] of (table.rows || []).entries()) {
+        const content = {};
+        (table.columns || []).forEach((col) => {
+          content[col] = row.cells?.[col] ?? '';
+        });
+        const label = String(content[table.columns?.[0]] || '').trim()
+          || Object.values(content).find((value) => String(value).trim())
+          || `Row ${rowIndex + 1}`;
+
+        await courseFeeContentTableService.createRow({
+          table_id: tableId,
+          label,
+          content,
+          sort_order: Number(row.sortOrder) || rowIndex,
+        });
+      }
+
+      savedClientIds.push(table.clientId);
+    }
+
+    return savedClientIds;
+  },
+  /** Create new tables, update existing ones, and delete removed tables/rows. */
+  sync: async (courseFeesUuid, tables = [], { removedTableIds = [], removedRowIdsByTable = {} } = {}) => {
+    for (const tableId of removedTableIds) {
+      await courseFeeContentTableService.removeTable(tableId);
+    }
+
+    for (const [tableIndex, table] of tables.entries()) {
+      if (!table.persisted && !courseFeeTableHasContent(table)) continue;
+
+      const title = table.title?.trim() || `Table ${tableIndex + 1}`;
+      const sortOrder = Number.isFinite(Number(table.sortOrder)) ? Number(table.sortOrder) : tableIndex;
+
+      let tableId = table.persisted ? table.clientId : null;
+      if (table.persisted) {
+        await courseFeeContentTableService.updateTable(tableId, {
+          title,
+          sort_order: sortOrder,
+        });
+        for (const rowId of removedRowIdsByTable[table.clientId] || []) {
+          await courseFeeContentTableService.removeRow(rowId);
+        }
+      } else {
+        const created = await courseFeeContentTableService.createTable({
+          course_fees_uuid: courseFeesUuid,
+          title,
+          sort_order: sortOrder,
+        });
+        tableId = created?.id;
+        if (!tableId) continue;
+      }
+
+      for (const [rowIndex, row] of (table.rows || []).entries()) {
+        const payload = courseFeeTableRowPayload(table, row, rowIndex);
+        if (table.persisted && row.persisted) {
+          await courseFeeContentTableService.updateRow(row.clientId, payload);
+        } else {
+          await courseFeeContentTableService.createRow({
+            table_id: tableId,
+            ...payload,
+          });
+        }
+      }
+    }
   },
 };
 
