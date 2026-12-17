@@ -346,6 +346,7 @@ const mockCourseService = {
       description: payload.description?.trim() || '',
       eligibility: payload.eligibility?.trim() || '',
       status: payload.status || 'ACTIVE',
+      rating: payload.rating !== '' && payload.rating != null ? Number(payload.rating) : null,
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
@@ -825,6 +826,7 @@ const mapCourse = (row = {}) => {
     attendanceMode: row.attendanceMode || row.attendance_mode || '',
     language: row.language || '',
     status: row.status || (row.is_active === false ? 'INACTIVE' : 'ACTIVE'),
+    rating: row.rating != null ? Number(row.rating) : null,
     createdAt: row.createdAt || row.created_at,
     updatedAt: row.updatedAt || row.updated_at,
     specializations,
@@ -847,6 +849,7 @@ const toCoursePayload = (data) => ({
   language: data.language,
   status: data.status,
   is_active: data.status ? data.status === 'ACTIVE' : undefined,
+  rating: data.rating !== '' && data.rating != null ? Number(data.rating) : null,
 });
 
 const mapSpecialization = (row = {}) => ({

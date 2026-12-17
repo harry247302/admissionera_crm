@@ -171,4 +171,5 @@ export const STEP1_FIELDS = [
   'language',
   'currency',
   'status',
+  'rating',
 ];
