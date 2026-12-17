@@ -15,17 +15,12 @@ import {
 import { courseContentTableService } from '../../services/educationService';
 
 const normalizeCourseFormValues = (defaultValues = {}) => ({
-  status: 'ACTIVE',
   level: '',
   degree: '',
   code: '',
   name: '',
-  currency: 'USD',
   department: '',
-  studyMode: '',
-  attendanceMode: '',
   language: '',
-  rating: '',
   ...defaultValues,
   studyMode: defaultValues?.studyMode || defaultValues?.study_mode || '',
   attendanceMode: defaultValues?.attendanceMode || defaultValues?.attendance_mode || '',

@@ -32,11 +32,8 @@ export default function SpecializationForm({ defaultValues, onSubmit, loading, o
 
   const { register, handleSubmit, setValue, control, trigger, formState: { errors } } = useForm({
     defaultValues: {
-      status: 'ACTIVE',
-      durationUnit: 'YEARS',
       duration: '',
       slug: '',
-      shortName: '',
       ...defaultValues,
       shortName: defaultValues?.shortName || defaultValues?.short_name || '',
       durationUnit: defaultValues?.durationUnit || defaultValues?.duration_unit || 'YEARS',
