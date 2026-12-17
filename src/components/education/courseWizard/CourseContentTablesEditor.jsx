@@ -353,7 +353,7 @@ export default function CourseContentTablesEditor({
             <div>
               <p className="text-sm font-medium text-slate-900">Content Tables</p>
               <p className="text-xs text-slate-500">
-                Add custom tables like curriculum, subjects, or fee notes.
+                Add custom tables like curriculum, subjects, or fee notesa.
               </p>
             </div>
             <button type="button" className="btn-secondary" onClick={addTable}>

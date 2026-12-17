@@ -1778,4 +1778,25 @@ export const universityCompanyService = {
   },
 };
 
+export const courseCompanyService = {
+  /** GET /courses/companies/:course_id — companies already assigned to a course */
+  getByCourse: async (courseId) => {
+    const res = await api.get(`/courses/companies/${courseId}`);
+    const list = res.data?.data || [];
+    return Array.isArray(list) ? list : [];
+  },
+
+  /** POST /courses/assign-companies  Body: { course_id, company_ids } */
+  assignToCourse: async ({ course_id, company_ids }) => {
+    const res = await api.post('/courses/assign-companies', { course_id, company_ids });
+    return res.data;
+  },
+
+  /** DELETE /courses/companies/:course_id/:company_id */
+  removeFromCourse: async ({ course_id, company_id }) => {
+    const res = await api.delete(`/courses/companies/${course_id}/${company_id}`);
+    return res.data;
+  },
+};
+
 export { toSpecializationPayload };

@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowUp, Eye, IndianRupee, Pencil, Trash2,
+  ArrowDown, ArrowUp, Building2, Eye, IndianRupee, Pencil, Trash2,
 } from 'lucide-react';
 import ActionMenu from './ActionMenu';
 import StatusBadge from './StatusBadge';
@@ -57,6 +57,7 @@ export default function CourseTable({
   onDelete,
   onEditFees,
   onViewFAQs,
+  onAssignCompanies,
   sortBy,
   sortDir,
   onSort,
@@ -80,6 +81,9 @@ export default function CourseTable({
   const actionItems = (c) => [
     { label: 'View details', icon: <Eye className="h-4 w-4" />, onClick: () => onView?.(c) },
     { label: 'Edit', icon: <Pencil className="h-4 w-4" />, onClick: () => onEdit?.(c) },
+    ...(onAssignCompanies
+      ? [{ label: 'Assign companies', icon: <Building2 className="h-4 w-4" />, onClick: () => onAssignCompanies(c) }]
+      : []),
     { label: 'Delete', icon: <Trash2 className="h-4 w-4" />, danger: true, onClick: () => onDelete?.(c) },
   ];
 

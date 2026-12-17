@@ -10,6 +10,7 @@ import {
 import CourseTable from '../../components/education/CourseTable';
 import CourseForm from '../../components/education/CourseForm';
 import CourseFaqForm from '../../components/education/CourseFaqForm';
+import CourseAssignCompaniesModal from '../../components/education/CourseAssignCompaniesModal';
 import SpecializationFeeForm from '../../components/education/SpecializationFeeForm';
 import Breadcrumb from '../../components/education/Breadcrumb';
 import Pagination from '../../components/education/Pagination';
@@ -40,6 +41,7 @@ export default function Courses() {
   const [feeTarget, setFeeTarget] = useState(null);
   const [faqTarget, setFaqTarget] = useState(null);
   const [faqSaving, setFaqSaving] = useState(false);
+  const [companyTarget, setCompanyTarget] = useState(null);
 
   const filters = { search, universityId, level, status, sortBy, sortDir };
 
@@ -179,6 +181,7 @@ export default function Courses() {
             onDelete={setDeleteTarget}
             onEditFees={setFeeTarget}
             onViewFAQs={setFaqTarget}
+            onAssignCompanies={setCompanyTarget}
             sortBy={sortBy}
             sortDir={sortDir}
             onSort={handleSort}
@@ -251,6 +254,12 @@ export default function Courses() {
           />
         )}
       </Modal>
+
+      <CourseAssignCompaniesModal
+        open={!!companyTarget}
+        course={companyTarget}
+        onClose={() => setCompanyTarget(null)}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}
