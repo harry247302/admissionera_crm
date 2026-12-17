@@ -26,13 +26,20 @@ export default function CourseAssignCompaniesModal({ open, course, onClose, onAs
     setSelectedIds([]);
     setSearch('');
     setLoading(true);
-    Promise.all([universityCompanyService.getCompanies(), courseCompanyService.getByCourse(courseId)])
-      .then(([all, current]) => {
-        setCompanies(all);
-        setAssigned(current);
-      })
-      .catch((err) => toast.error(errMsg(err, 'Failed to load companies')))
-      .finally(() => setLoading(false));
+    // Load independently so the company list still shows if the assigned-companies call fails
+    Promise.allSettled([
+      universityCompanyService.getCompanies(),
+      courseCompanyService.getByCourse(courseId),
+    ]).then(([all, current]) => {
+      if (all.status === 'fulfilled') setCompanies(all.value);
+      else toast.error(errMsg(all.reason, 'Failed to load companies'));
+
+      if (current.status === 'fulfilled') setAssigned(current.value);
+      else {
+        setAssigned([]);
+        toast.error(errMsg(current.reason, 'Failed to load companies assigned to this course'));
+      }
+    }).finally(() => setLoading(false));
   }, [open, courseId]);
 
   const assignedIds = new Set(assigned.map((c) => c.uuid));
@@ -205,6 +212,7 @@ export default function CourseAssignCompaniesModal({ open, course, onClose, onAs
                 const id = c.uuid || c.id;
                 const name = c.company_name || c.name || '—';
                 const code = c.company_code || c.code || '';
+                const website = (c.website || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
                 const isSelected = selectedIds.includes(id);
 
                 return (
@@ -221,17 +229,28 @@ export default function CourseAssignCompaniesModal({ open, course, onClose, onAs
                       className="h-4 w-4 rounded border-slate-300 text-brand-600 accent-brand-600"
                     />
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ${
                         isSelected ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
-                      <Building2 className="h-4 w-4" />
+                      {c.logo ? (
+                        <img
+                          src={c.logo}
+                          alt=""
+                          className="h-full w-full bg-white object-contain p-0.5"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      ) : (
+                        <Building2 className="h-4 w-4" />
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className={`truncate text-sm font-medium ${isSelected ? 'text-brand-800' : 'text-slate-900'}`}>
                         {name}
                       </p>
-                      {code && <p className="text-xs text-slate-400">{code}</p>}
+                      {(code || website) && (
+                        <p className="truncate text-xs text-slate-400">{code || website}</p>
+                      )}
                     </div>
                   </label>
                 );

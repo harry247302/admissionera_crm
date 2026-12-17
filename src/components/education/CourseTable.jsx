@@ -98,6 +98,7 @@ export default function CourseTable({
               <th className="px-4 py-3"><SortHeader field="name">Course</SortHeader></th>
               <th className="px-4 py-3"><SortHeader field="universityName">Duration</SortHeader></th>
               <th className="px-4 py-3">FAQs</th>
+              <th className="px-4 py-3">Companies</th>
               <th className="px-4 py-3"><SortHeader field="level">Level</SortHeader></th>
               <th className="px-4 py-3">Short Name</th>
               {/* <th className="px-4 py-3">Fee Breakdown</th> */}
@@ -134,6 +135,15 @@ export default function CourseTable({
                     onClick={() => onViewFAQs?.(course)}
                   >
                     View FAQs
+                  </button>
+                </td>
+                <td className="align-top px-4 py-3">
+                  <button
+                    type="button"
+                    className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100"
+                    onClick={() => onAssignCompanies?.(course)}
+                  >
+                    Add Companies
                   </button>
                 </td>
                 <td className="align-top px-4 py-3"><StatusBadge status={course.level} /></td>
@@ -216,6 +226,13 @@ export default function CourseTable({
                   onClick={() => onViewFAQs?.(course)}
                 >
                   View FAQs
+                </button>
+                <button
+                  type="button"
+                  className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700"
+                  onClick={() => onAssignCompanies?.(course)}
+                >
+                  Add Companies
                 </button>
                 <ActionMenu items={actionItems(course)} />
               </div>
