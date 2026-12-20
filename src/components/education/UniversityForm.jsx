@@ -301,6 +301,34 @@ export default function UniversityForm({ defaultValues, onSubmit, loading, onCan
     });
   }, [approvals]);
 
+  // Pre-load existing companies when editing if not already provided in defaultValues
+  useEffect(() => {
+    if (!universityId) return;
+    const hasInitial =
+      (defaultValues?.companies?.length || 0) > 0 ||
+      (defaultValues?.recruiting_companies?.length || 0) > 0 ||
+      (defaultValues?.partners?.length || 0) > 0;
+    if (hasInitial) return;
+
+    const fetchExistingCompanies = async () => {
+      try {
+        const response = await fetch(
+          `${ASSET_BASE}/api/companies/fetch-companies-by-id?university_id=${universityId}`
+        );
+        if (!response.ok) return;
+        const result = await response.json();
+        const data = Array.isArray(result) ? result : result.data || [];
+        if (Array.isArray(data) && data.length > 0) {
+          setSelectedCompanies(data);
+        }
+      } catch {
+        // ignore error
+      }
+    };
+
+    fetchExistingCompanies();
+  }, [universityId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Once catalogue companies are fetched, align selectedCompanies
   useEffect(() => {
     if (!companies.length) return;

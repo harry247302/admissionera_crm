@@ -702,7 +702,7 @@ const mapUniversity = (row = {}) => {
   return {
     id: row.uuid || row.id,
     uuid: row.uuid || row.id,
-    name: row.name,
+    name: row.name || row.title,
     code: row.code || row.short_name || '',
     short_name: row.short_name || row.code || '',
     type: row.type || '',
@@ -895,6 +895,7 @@ const unwrapList = (payload, key) => {
 const liveUniversityService = {
   getAll: async (params) => {
     const res = await api.get('/academic/universities', { params });
+    console.log(res.data,"|||||||||||||||||");
     const universities = unwrapList(res.data, 'universities').map(mapUniversity);
     return {
       data: {

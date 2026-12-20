@@ -22,6 +22,7 @@ export const fetchEducationDashboard = createAsyncThunk('education/dashboard', a
 export const fetchUniversities = createAsyncThunk('education/fetchUniversities', async (params, { rejectWithValue }) => {
   try {
     const res = await universityService.getAll(params);
+    console.log(res.data);
     return res.data;
   } catch (err) {
     return rejectWithValue(fail(err, 'Failed to fetch universities'));
